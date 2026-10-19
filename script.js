@@ -18,46 +18,22 @@ const H = canvas.height;
 let bird;
 let pipes;
 let score;
-let bestScore = Number(localStorage.getItem("flappy_best_score") || 0);
+let bestScore = 0;
+try { const saved=Number(localStorage.getItem("flappy_best_score")); if(Number.isFinite(saved)&&saved>=0)bestScore=saved; } catch (_) {}
 let gameState = "ready";
 let lastTime = 0;
 let spawnTimer = 0;
 let speed = 165;
 let shake = 0;
 let audioContext;
+let overlayTimer;
+const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
 
 bestScoreEl.textContent = bestScore;
 
-const deathMessages = [
-  "Gravity remains undefeated.",
-  "The bird has been promoted to ground staff.",
-  "Aerodynamics has left the chat.",
-  "That pipe was clearly placed there by management.",
-  "Pilot error. The investigation lasted 0.3 seconds.",
-  "Breaking news: bird discovers infrastructure.",
-  "Another flawless demonstration of consequences XD.",
-  "The flight was short, but the disappointment was efficient.",
-  "This is why birds normally come with wings and instincts.",
-  "You had one job. Technically the bird had one too."
-];
-
-const hardcoreDeathMessages = [
-  "You enabled Hardcore yourself. This is legally your fault.",
-  "Difficulty selected: unemployment simulator.",
-  "Hardcore mode has reviewed your application. Rejected.",
-  "You wanted pain. Customer satisfaction achieved XD.",
-  "The pipes were not harder. You were simply more optimistic."
-];
-
-const scoreComments = [
-  [5, "Survival has officially become non-accidental."],
-  [10, "Okay, this is starting to look suspiciously competent."],
-  [20, "Air traffic control has stopped laughing."],
-  [30, "The bird now has more career stability than most graduates."],
-  [50, "Please stop. You're making this look like a real game."],
-  [75, "At this point gravity is filing an appeal."],
-  [100, "Touch grass. Preferably without crashing into it."]
-];
+const deathMessages = ["Tap to try again."];
+const hardcoreDeathMessages = ["Hardcore. Tap to try again."];
+const scoreComments = [[5,"5 cleared"],[10,"10 cleared"],[20,"20 cleared"],[30,"30 cleared"],[50,"50 cleared"],[75,"75 cleared"],[100,"100 cleared"]];
 
 const skins = {
   classic: { body: "#ffd43b", wing: "#f5b82e", beak: "#ff9f1c", outline: "#9d6900", eye: "#111827" },
@@ -78,6 +54,7 @@ function playTone(frequency, duration = 0.08, type = "sine", volume = 0.04) {
   if (!soundToggle.checked) return;
   try {
     audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+    if(audioContext.state==="suspended")audioContext.resume();
     const oscillator = audioContext.createOscillator();
     const gain = audioContext.createGain();
     oscillator.type = type;
@@ -92,6 +69,9 @@ function playTone(frequency, duration = 0.08, type = "sine", volume = 0.04) {
 }
 
 function resetGame() {
+  clearTimeout(overlayTimer);
+  clearTimeout(toastTimer);
+  document.getElementById("toast")?.remove();
   bird = {
     x: 105,
     y: H * 0.45,
@@ -112,6 +92,7 @@ function resetGame() {
 function startGame() {
   resetGame();
   gameState = "playing";
+  document.getElementById("flight-status").textContent="Playing.";
   overlay.classList.add("hidden");
   lastTime = performance.now();
   playTone(520, 0.09, "triangle", 0.035);
@@ -146,11 +127,11 @@ function spawnPipe() {
 }
 
 function getMedal(scoreValue) {
-  if (scoreValue >= 50) return { icon: "💎", name: "DIAMOND — SEEK EMPLOYMENT" };
-  if (scoreValue >= 30) return { icon: "🥇", name: "GOLD — SUSPICIOUSLY COMPETENT" };
-  if (scoreValue >= 20) return { icon: "🥈", name: "SILVER — ACTUAL PILOT" };
-  if (scoreValue >= 10) return { icon: "🥉", name: "BRONZE — MOSTLY ALIVE" };
-  if (scoreValue >= 5) return { icon: "🪨", name: "STONE — PARTICIPATION ROCK" };
+  if (scoreValue >= 50) return { icon: "💎", name: "DIAMOND" };
+  if (scoreValue >= 30) return { icon: "🥇", name: "GOLD" };
+  if (scoreValue >= 20) return { icon: "🥈", name: "SILVER" };
+  if (scoreValue >= 10) return { icon: "🥉", name: "BRONZE" };
+  if (scoreValue >= 5) return { icon: "🪨", name: "STONE" };
   return null;
 }
 
@@ -168,16 +149,16 @@ function gameOver() {
   if (gameState !== "playing") return;
 
   gameState = "dead";
-  shake = getSettings().hardcore ? 18 : 12;
+  shake = reducedMotion.matches ? 0 : getSettings().hardcore ? 18 : 12;
   playTone(115, 0.28, "sawtooth", 0.055);
   showMedal();
 
   if (score > bestScore) {
     bestScore = score;
-    localStorage.setItem("flappy_best_score", bestScore);
+    try { localStorage.setItem("flappy_best_score", bestScore); } catch (_) {}
     bestScoreEl.textContent = bestScore;
     overlayTitle.textContent = `NEW BEST: ${score}`;
-    overlayText.textContent = "Against all available evidence, you improved.";
+    overlayText.textContent = "Saved on this device.";
     setTimeout(() => playTone(660, 0.12, "triangle", 0.03), 150);
     setTimeout(() => playTone(880, 0.16, "triangle", 0.03), 300);
   } else {
@@ -186,8 +167,9 @@ function gameOver() {
     overlayText.textContent = pool[Math.floor(Math.random() * pool.length)];
   }
 
-  startButton.textContent = "MAKE THE SAME MISTAKE AGAIN";
-  setTimeout(() => overlay.classList.remove("hidden"), 280);
+  startButton.textContent = "Play again";
+  overlayTimer=setTimeout(() => { if(gameState==="dead")overlay.classList.remove("hidden"); }, reducedMotion.matches ? 0 : 280);
+  document.getElementById("flight-status").textContent=`Game over. Score ${score}. Best ${bestScore}.`;
 }
 
 function update(dt) {
@@ -409,7 +391,7 @@ canvas.addEventListener("pointerdown", (event) => {
 });
 
 window.addEventListener("keydown", (event) => {
-  if (event.code === "Space") {
+  if (event.code === "Space" && !event.repeat && !event.target.closest("input,select,button,a,summary")) {
     event.preventDefault();
     flap();
   }
@@ -418,15 +400,19 @@ window.addEventListener("keydown", (event) => {
 hardcoreToggle.addEventListener("change", () => {
   if (gameState === "playing") {
     hardcoreToggle.checked = !hardcoreToggle.checked;
-    flashMessage("Finish your current disaster before changing difficulty XD.");
+    flashMessage("Finish this round before changing difficulty.");
     return;
   }
-  flashMessage(hardcoreToggle.checked ? "Hardcore enabled. Insurance not included." : "Normal mode restored. Cowardice accepted.");
+  flashMessage(hardcoreToggle.checked ? "Hardcore enabled." : "Normal mode enabled.");
   render();
 });
 
 skinSelect.addEventListener("change", () => render());
 
+document.getElementById("flap").addEventListener("pointerdown",event=>{event.preventDefault();flap()});
+document.getElementById("flap").addEventListener("click",event=>{if(event.detail===0)flap()});
+document.getElementById("reset-flight").addEventListener("click",()=>{gameState="ready";resetGame();overlayTitle.textContent="Ready?";overlayText.textContent="Space, click or tap.";startButton.textContent="Play";overlay.classList.remove("hidden");document.getElementById("flight-status").textContent="Ready.";render()});
+document.addEventListener("visibilitychange",()=>{lastTime=performance.now()});
 resetGame();
 render();
 requestAnimationFrame(loop);
