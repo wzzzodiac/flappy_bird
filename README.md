@@ -34,4 +34,4 @@ Published at:
 
 ## Design update
 
-Selected by Walter from the October 2026 proposal study. Previous main is preserved in `codex/backup-before-redesign-20261019`.
+Selected from the October 2026 proposal study. Previous main is preserved in `codex/backup-before-redesign-20261019`.
