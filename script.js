@@ -31,8 +31,8 @@ const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
 
 bestScoreEl.textContent = bestScore;
 
-const deathMessages = ["Tap to try again."];
-const hardcoreDeathMessages = ["Hardcore. Tap to try again."];
+const deathMessages = ["Game over."];
+const hardcoreDeathMessages = ["Hardcore. Game over."];
 const scoreComments = [[5,"5 cleared"],[10,"10 cleared"],[20,"20 cleared"],[30,"30 cleared"],[50,"50 cleared"],[75,"75 cleared"],[100,"100 cleared"]];
 
 const skins = {
@@ -400,10 +400,10 @@ window.addEventListener("keydown", (event) => {
 hardcoreToggle.addEventListener("change", () => {
   if (gameState === "playing") {
     hardcoreToggle.checked = !hardcoreToggle.checked;
-    flashMessage("Finish this round before changing difficulty.");
+    flashMessage("Change difficulty between rounds.");
     return;
   }
-  flashMessage(hardcoreToggle.checked ? "Hardcore enabled." : "Normal mode enabled.");
+  flashMessage(hardcoreToggle.checked ? "Hardcore on." : "Hardcore off.");
   render();
 });
 
@@ -411,7 +411,7 @@ skinSelect.addEventListener("change", () => render());
 
 document.getElementById("flap").addEventListener("pointerdown",event=>{event.preventDefault();flap()});
 document.getElementById("flap").addEventListener("click",event=>{if(event.detail===0)flap()});
-document.getElementById("reset-flight").addEventListener("click",()=>{gameState="ready";resetGame();overlayTitle.textContent="Ready?";overlayText.textContent="Space, click or tap.";startButton.textContent="Play";overlay.classList.remove("hidden");document.getElementById("flight-status").textContent="Ready.";render()});
+document.getElementById("reset-flight").addEventListener("click",()=>{gameState="ready";resetGame();overlayTitle.textContent="Ready?";overlayText.textContent="Dodge the pipes.";startButton.textContent="Play";overlay.classList.remove("hidden");document.getElementById("flight-status").textContent="Ready.";render()});
 document.addEventListener("visibilitychange",()=>{lastTime=performance.now()});
 resetGame();
 render();
