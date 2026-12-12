@@ -32,7 +32,7 @@ const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
 bestScoreEl.textContent = bestScore;
 
 const deathMessages = ["Game over."];
-const hardcoreDeathMessages = ["Hardcore. Game over."];
+const hardcoreDeathMessages = ["Game over in Hardcore."];
 const scoreComments = [[5,"5 cleared"],[10,"10 cleared"],[20,"20 cleared"],[30,"30 cleared"],[50,"50 cleared"],[75,"75 cleared"],[100,"100 cleared"]];
 
 const skins = {
